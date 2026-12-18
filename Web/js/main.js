@@ -45,6 +45,9 @@ import { TIER, XBOX, QUALITY_CHOOSABLE, qualityChoice, setQualityChoice } from '
 import { FILLS, fillWindow, stageSize, RENDER_SCALE } from './stage.js';
 import { GolfPlay } from './golf-play.js';
 import { FishingPlay } from './fishing-play.js';
+import { TimeTrialProgress } from './time-trial-progress.js';
+import { TimeTrials } from './time-trials.js';
+import { CarShop } from './car-shop.js';
 import { GamepadControls } from './gamepad-controls.js';
 import { createSecondPlayer, createSplitView } from './split-screen.js';
 import { CameraSystem, CAMERA_PRESETS } from './cameras.js';
@@ -1831,6 +1834,7 @@ async function initApp() {
   function selectMode(mode) {
     // (a landmark's flyover doesn't follow the player into another vehicle)
     endChampionFlyover();
+    if (mode !== 'car') timeTrials?.cancel('leaving the car');
     selectingMode = true;
     try { controllerManager.setMode(mode); } finally { selectingMode = false; }
     showMode(mode);
@@ -1844,7 +1848,12 @@ async function initApp() {
   // the page's half of a change of mode (buttons, hints, touch and pad controls), also for the changes the controller
   // makes on its own: thrown off a bike, knocked off by a car (controllers.js setMode)
   let selectingMode = false;
-  controllerManager.onModeChange = (mode) => { if (!selectingMode) showMode(mode); };
+  let timeTrials = null;
+  let carShop = null;
+  controllerManager.onModeChange = (mode) => {
+    if (mode !== 'car') timeTrials?.cancel('leaving the car');
+    if (!selectingMode) showMode(mode);
+  };
   function showMode(mode) {
     touchControls.setMode(controllerManager.activeMode);
     gamepadControls.reset();
@@ -1890,6 +1899,7 @@ async function initApp() {
   // back to now and what earlier plays left behind (parked cars swapped) forgotten
   function resetGame() {
     const cm = controllerManager;
+    timeTrials?.cancel('reset');
     const p = cm.entities.person;
     // a round of golf or a line in the water ended now, not left to end on its own a frame later (and its saved round
     // with it)
@@ -2162,9 +2172,9 @@ async function initApp() {
     if (was === 'person' && fishing.active) { fishing.quit(); return; }
     if (was === 'person' && !p.sitting && !p.swing && !p.fallen && !p.chute && !p.onBus) {
       const tee = teeToPlay(p);
-      if (tee >= 0) { golf.start(tee); return; }
+      if (tee >= 0) { timeTrials?.cancel('golf'); golf.start(tee); return; }
       const spot = spotToFish(p);
-      if (spot >= 0) { fishing.start(spot); return; }
+      if (spot >= 0) { timeTrials?.cancel('fishing'); fishing.start(spot); return; }
     }
     // on a bench, a chair or the bleachers: up again; on a swing, a jump off it
     if (was === 'person' && p.sitting) { cm.standUp(); return; }
@@ -2574,6 +2584,14 @@ async function initApp() {
       if (pop.matches(':popover-open')) pop.hidePopover();
     });
   }
+  const timeTrialHudButtons = [document.getElementById('btn-time-trials'), document.getElementById('btn-car-shop')].filter(Boolean);
+  function setTimeTrialHudDisabled(disabled) {
+    for (const button of timeTrialHudButtons) {
+      button.disabled = disabled;
+      button.setAttribute('aria-disabled', String(disabled));
+    }
+    if (disabled) closePopovers();
+  }
   popovers.forEach((pop) => {
     const invoker = document.querySelector(`[popovertarget="${pop.id}"]:not(.compact-btn)`);
     pop.addEventListener('beforetoggle', (e) => {
@@ -2901,6 +2919,7 @@ async function initApp() {
   // the landmark last teleported to, and where the player landed for it (the teleport buttons, below)
   let arrival = null;
   function teleportTo(x, z, heading = Math.PI, lookUp) {
+    timeTrials?.cancel('teleport');
     arrival = null;
     endChampionFlyover();
     const destination = controllerManager.teleportActiveTo(x, z, heading);
@@ -2964,6 +2983,36 @@ async function initApp() {
       closePopovers();
     });
   });
+
+  // M2 shares one progress object between the race menu and Shop. Endpoint teleports use the same
+  // car-mode, placement, control-reset and camera-reset path as the existing destination buttons.
+  const timeTrialProgress = new TimeTrialProgress();
+  timeTrials = new TimeTrials({
+    progress: timeTrialProgress,
+    closeMenus: closePopovers,
+    getCar: () => controllerManager.entities.car,
+    canStart: () => !split.drawn,
+    mapSystem,
+    scene,
+    groundHeight,
+    notice: (message) => showNotice(message),
+    onStateChange: () => carShop?.render(),
+    onTeleport: (endpoint) => {
+      selectMode('car');
+      return teleportTo(endpoint.x, endpoint.z, endpoint.heading);
+    }
+  });
+  carShop = new CarShop({
+    progress: timeTrialProgress,
+    getMode: () => controllerManager.activeMode,
+    getCar: () => controllerManager.entities.car,
+    getLook: () => controllerManager.carLook,
+    restyleCar: (look) => controllerManager.restyleCar(look),
+    savePlayerState,
+    notice: (message) => showNotice(message),
+    raceActive: () => timeTrials.active
+  });
+  setTimeTrialHudDisabled(split.drawn);
 
 
   const openMapBtn = document.getElementById('btn-open-map');
@@ -3432,6 +3481,8 @@ async function initApp() {
   function showSplit(on) {
     if (on === split.drawn) return;
     split.drawn = on;
+    if (on) timeTrials?.cancel('split screen');
+    setTimeTrialHudDisabled(on);
     if (on) {
       joinSecondPlayer();
       split.view ??= createSplitView(renderer, { samples: QUALITY.antialias ? 4 : 0 });
@@ -3514,7 +3565,9 @@ async function initApp() {
       swingFoci[1] = split.drawn ? split.second?.cm.entities.person.position : null;
       controllerManager.swings.update(dt, swingFoci, swingCreak);
     }
+    if (timeTrials?.inputLocked) controllerManager.resetInput();
     controllerManager.update(dt, elapsed, cameraSystem.initialized ? cameraSystem.currentPos : null);
+    timeTrials?.update();
     {
       const cm = controllerManager, look = cm.carLook;
       const mode = cm.activeMode, inCar = mode === 'car' && !cm.entities.car.bike;
@@ -4026,7 +4079,7 @@ async function initApp() {
     // What this run made that no part keeps goes with it: the map and the camera system are made afresh by the next.
     // (the sound too: the next run makes its own, and this one's left playing would layer under it, frozen, a voice
     // more each run, until the browser runs out and the sound cuts out)
-    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
+    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); timeTrials.dispose(); carShop.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
       cameraSystem.release(); mapSystem.release(); renderPipeline.dispose(); colorGrade.dispose(); ssrPass?.dispose(); aoPass?.dispose(); scenePass.dispose(); } });
   container.appendChild(renderer.domElement);
 }

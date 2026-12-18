@@ -81,7 +81,7 @@
     })();
   </script>
   <script type="module" src="./js/main.js"></script>
-  <link rel="stylesheet" href="./css/style.css?v=20261031-titlebar" />
+  <link rel="stylesheet" href="./css/style.css?v=20261218-time-trials" />
 </head>
 <body>
   <!-- Icon sprite (24 × 24 stroke icons, drawn in currentColor) -->
@@ -148,7 +148,7 @@
     <div id="hud-location" class="location" aria-live="off"></div>
   </header>
 
-  <!-- Top-Right Toolbar: Time of Day, Teleport, Map & Clean View -->
+  <!-- Top-Right Toolbar: Time of Day, Teleport, Time Trials, Shop, Map & Clean View -->
   <div class="hud hud-top-right">
     <div id="hud-toolbar" class="panel toolbar">
       <div class="time-switch" role="group" aria-label="Atmosphere &amp; time of day">
@@ -171,6 +171,12 @@
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button id="btn-teleport" class="tool-btn" type="button" popovertarget="teleport-popover" title="Teleport the active player">
         <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span class="tool-label">Teleport</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <button id="btn-time-trials" class="tool-btn" type="button" popovertarget="time-trials-popover" title="Time Trials" aria-controls="time-trials-popover">
+        <svg class="icon" aria-hidden="true"><use href="#i-record"/></svg><span class="tool-label">Time Trials</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <button id="btn-car-shop" class="tool-btn" type="button" popovertarget="car-shop-popover" title="Car Shop" aria-controls="car-shop-popover">
+        <svg class="icon" aria-hidden="true"><use href="#i-car"/></svg><span class="tool-label">Shop</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
       </button>
       <button id="btn-open-map" class="tool-btn" type="button" title="Full Ann Arbor street map [M]">
         <svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span class="tool-label">Map</span><kbd data-key="KeyM" data-pad="MENU">M</kbd>
@@ -259,6 +265,23 @@
     <button id="tp-arborhills" class="pop-item tp-btn" data-teleport="arborhills" type="button"><span class="pop-name">Arbor Hills</span><span class="pop-sub">Washtenaw Ave · East side</span></button>
     <button id="tp-airport" class="pop-item tp-btn" data-teleport="airport" type="button"><span class="pop-name">Ann Arbor Airport</span><span class="pop-sub">S State St · Helicopters</span></button>
   </div>
+
+  <!-- Time Trials race clock; shown only during a countdown or race -->
+  <div id="time-trial-hud" class="time-trial-hud" role="status" aria-live="assertive" hidden></div>
+
+  <!-- Time Trials: race controls and endpoint teleports -->
+  <section id="time-trials-popover" class="popover time-trials-popover" popover data-side="below" data-anchor="hud-toolbar" aria-label="Time Trials">
+    <div class="pop-title">Time Trials</div>
+    <div id="tt-result" class="tt-result" aria-live="polite" hidden></div>
+    <div id="time-trials-list" class="time-trials-list"></div>
+  </section>
+
+  <!-- Car Shop: purchases use the shared TimeTrialProgress wallet -->
+  <section id="car-shop-popover" class="popover car-shop-popover" popover data-side="below" data-anchor="hud-toolbar" aria-label="Car Shop">
+    <div class="pop-title">Car Shop</div>
+    <div id="car-shop-balance" class="car-shop-balance" aria-live="polite"></div>
+    <div id="car-shop-list" class="car-shop-list"></div>
+  </section>
 
   <!-- Bottom-Left: Live GPS Radar Minimap -->
   <div class="hud hud-bottom-left">
