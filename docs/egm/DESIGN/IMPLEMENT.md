@@ -45,3 +45,38 @@ No unresolved drift. Review clarifications were recorded in the design/spec befo
 - command: `git diff --check`
 - result: pass
 - notes: No whitespace errors reported.
+
+## M2 implementation
+
+M1 is complete and pushed. M2 is limited to HUD menus, Shop purchase/equip, split-screen availability, and endpoint teleports. The user settled the M2 UI details and explicitly requested no further Goldfish rounds; this milestone records those decisions in the design and spec without running a review round. The Race action remains disabled, and no race lifecycle or timing logic is added.
+
+### Files touched
+
+| path | change | status |
+|---|---|---|
+| `docs/DESIGN.md` | Record approved M2 behavior and clarify the modules' M2 boundary. | done |
+| `docs/SPEC.md` | Mark M2 as the active handoff and record menu values, Shop ordering, and split-screen behavior. | done |
+| `Web/index.html` | Add Time Trials and Shop toolbar actions and popovers in the approved order. | done |
+| `Web/css/style.css` | Style race entries, targets, Shop cards, and split-screen visibility. | done |
+| `Web/js/time-trials.js` | Render race records/targets and teleport to race endpoints in car mode. | done |
+| `Web/js/car-shop.js` | Render wallet/products and connect purchase/equip to progress/controller APIs. | done |
+| `Web/js/main.js` | Share progress between menus, wire common teleport/restyle/save paths, and disable menus for split screen. | done |
+
+### Drift
+
+No unresolved drift. The user supplied the M2 UI choices and authorized implementation; no additional design review round was requested.
+
+### Verification
+
+- step: Check syntax for M2 JavaScript modules and application wiring.
+- command: `node --experimental-default-type=module --check Web/js/main.js && node --experimental-default-type=module --check Web/js/time-trials.js && node --experimental-default-type=module --check Web/js/car-shop.js`
+- result: pass
+- notes: All changed JavaScript parsed successfully.
+- step: Check whitespace errors.
+- command: `git diff --check`
+- result: pass
+- notes: No whitespace errors reported.
+- step: Browser smoke check for menu layout, split-screen state, and endpoint landing positions/headings.
+- command: Manual browser checklist supplied in the implementation handoff.
+- result: partial
+- notes: No browser automation tool is available in this session, so the requested in-browser checks remain for a person running the game.

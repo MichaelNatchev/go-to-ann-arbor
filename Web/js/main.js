@@ -45,6 +45,9 @@ import { TIER, XBOX, QUALITY_CHOOSABLE, qualityChoice, setQualityChoice } from '
 import { FILLS, fillWindow, stageSize, RENDER_SCALE } from './stage.js';
 import { GolfPlay } from './golf-play.js';
 import { FishingPlay } from './fishing-play.js';
+import { TimeTrialProgress } from './time-trial-progress.js';
+import { TimeTrials } from './time-trials.js';
+import { CarShop } from './car-shop.js';
 import { GamepadControls } from './gamepad-controls.js';
 import { createSecondPlayer, createSplitView } from './split-screen.js';
 import { CameraSystem, CAMERA_PRESETS } from './cameras.js';
@@ -2574,6 +2577,14 @@ async function initApp() {
       if (pop.matches(':popover-open')) pop.hidePopover();
     });
   }
+  const timeTrialHudButtons = [document.getElementById('btn-time-trials'), document.getElementById('btn-car-shop')].filter(Boolean);
+  function setTimeTrialHudDisabled(disabled) {
+    for (const button of timeTrialHudButtons) {
+      button.disabled = disabled;
+      button.setAttribute('aria-disabled', String(disabled));
+    }
+    if (disabled) closePopovers();
+  }
   popovers.forEach((pop) => {
     const invoker = document.querySelector(`[popovertarget="${pop.id}"]:not(.compact-btn)`);
     pop.addEventListener('beforetoggle', (e) => {
@@ -2964,6 +2975,29 @@ async function initApp() {
       closePopovers();
     });
   });
+
+  // M2 shares one progress object between the race menu and Shop. Endpoint teleports use the same
+  // car-mode, placement, control-reset and camera-reset path as the existing destination buttons.
+  const timeTrialProgress = new TimeTrialProgress();
+  const timeTrials = new TimeTrials({
+    progress: timeTrialProgress,
+    closeMenus: closePopovers,
+    onTeleport: (endpoint) => {
+      selectMode('car');
+      return teleportTo(endpoint.x, endpoint.z, endpoint.heading);
+    }
+  });
+  const carShop = new CarShop({
+    progress: timeTrialProgress,
+    getMode: () => controllerManager.activeMode,
+    getCar: () => controllerManager.entities.car,
+    getLook: () => controllerManager.carLook,
+    restyleCar: (look) => controllerManager.restyleCar(look),
+    savePlayerState,
+    notice: (message) => showNotice(message),
+    raceActive: () => false
+  });
+  setTimeTrialHudDisabled(split.drawn);
 
 
   const openMapBtn = document.getElementById('btn-open-map');
@@ -3432,6 +3466,7 @@ async function initApp() {
   function showSplit(on) {
     if (on === split.drawn) return;
     split.drawn = on;
+    setTimeTrialHudDisabled(on);
     if (on) {
       joinSecondPlayer();
       split.view ??= createSplitView(renderer, { samples: QUALITY.antialias ? 4 : 0 });
@@ -4026,7 +4061,7 @@ async function initApp() {
     // What this run made that no part keeps goes with it: the map and the camera system are made afresh by the next.
     // (the sound too: the next run makes its own, and this one's left playing would layer under it, frozen, a voice
     // more each run, until the browser runs out and the sound cuts out)
-    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
+    dispose() { stopFilling?.(); audioSystem.dispose(); golf.dispose(); fishing.dispose(); timeTrials.dispose(); carShop.dispose(); groundShade.group.removeFromParent(); groundShade.dispose(); split.second?.dispose(); split.view?.dispose(); document.body.classList.remove('split');
       cameraSystem.release(); mapSystem.release(); renderPipeline.dispose(); colorGrade.dispose(); ssrPass?.dispose(); aoPass?.dispose(); scenePass.dispose(); } });
   container.appendChild(renderer.domElement);
 }

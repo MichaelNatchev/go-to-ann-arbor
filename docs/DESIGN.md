@@ -1,6 +1,6 @@
 # Time Trials and Shop design
 
-**Scope:** the current implementation handoff is M1 only. M2–M6 are a roadmap; their UI and equip details will be settled and reviewed before those milestones begin.
+**Scope:** M1 is complete. The current implementation handoff is M2 HUD menus and endpoint teleports only; M3–M6 remain a roadmap.
 
 ## Existing code paths
 
@@ -22,15 +22,21 @@ Handling is keyed by model kind in `Web/js/controllers.js`: `carDrive(kind)` com
 | File | Responsibility |
 | --- | --- |
 | `docs/SPEC.md` | Product behavior, map check, medals, payout schedule, Shop, and endpoint teleport behavior. |
-| `Web/index.html` | HUD order Teleport / Time Trials / Shop / Map; race and Shop popovers; timer and results. |
+| `Web/index.html` | HUD order Teleport / Time Trials / Shop / Map; race and Shop popovers. |
 | `Web/css/style.css` | Toolbar/popover styling, three target times per race, results and balance on touch and small screens. |
 | `Web/js/time-trial-progress.js` (new) | M1 foundation: load/validate the versioned wallet, owned car kinds, and race records; own canonical car prices and payout totals; the only writer for `timeTrials`. |
 | `Web/js/time-trial-data.js` (new) | Export `TIME_TRIAL_ENDPOINTS` and `TIME_TRIAL_RACES`. `TIME_TRIAL_ENDPOINTS` is keyed by the eight stable endpoint IDs `diag`, `stadium`, `union`, `kerrytown`, `mainst`, `gallup`, `lurie`, and `arb`; races that share a place reference the same endpoint object. Each race has `{ id, name, start, finish, targets: { goldMs, silverMs, bronzeMs } }`; each endpoint has `{ id, name, x, z, heading }`. Use race IDs `diag-stadium`, `union-kerrytown`, `main-gallup`, `lurie-union`, and `stadium-arb` for persisted records. M1 authors coordinates and headings on paved, drivable road surfaces, including the curated Lurie Tower approach, with heading aligned to the road; M2 validates placement and M5 calibrates targets. Headings are radians in the game's world convention: zero faces south (+z). All M1 targets are `null`. When populated in M5, target times are positive safe integer milliseconds ordered `goldMs < silverMs < bronzeMs`; a race with any null target remains Unranked, independently of other races. |
 | `Web/js/time-trial-progress.check.js` (new) | Export a browser console check for save/load, purchases, and payout promotions using an in-memory adapter. It does not run on import. |
-| `Web/js/time-trials.js` (new) | Race menu, endpoint teleports, lifecycle, countdown/timer, finish detection, rank/result display, and calls into progress settlement. |
+| `Web/js/time-trials.js` (new) | M2 race menu and endpoint teleports. Later milestones add lifecycle, countdown/timer, finish detection, rank/result display, and calls into progress settlement. |
 | `Web/js/car-shop.js` (new) | Five products and prices; Shop UI; calls the progress store for purchases and `ControllerManager.restyleCar` to equip. |
 | `Web/js/city-map.js` | Add/clear a dedicated race finish marker without setting or overwriting the GPS waypoint. |
-| `Web/js/main.js` | In M2, construct one `TimeTrialProgress` when its UI consumers are added and pass that same instance to `TimeTrials` and `CarShop`; connect notices, teleport, mode, restyle, frame, and dispose paths. M1 adds no `main.js` wiring. |
+| `Web/js/main.js` | In M2, construct one `TimeTrialProgress` when its UI consumers are added and pass that same instance to `TimeTrials` and `CarShop`; connect endpoint teleports, car mode, restyle, save, popover closing, and split-screen availability. Later milestones add race lifecycle/frame/dispose wiring. M1 adds no `main.js` wiring. |
+
+### M2 approved interface details
+
+The toolbar controls are ordered **Teleport**, **Time Trials**, **Shop**, **Map**. The Time Trials menu lists all five races, each with best time, best rank, and Gold/Silver/Bronze targets; unset values display as `—`. Expanding a race shows a disabled **Race** action until M3 and **Teleport to start** / **Teleport to finish** actions. Endpoint teleports select car mode and call the common `teleportTo` helper with the authored endpoint coordinate and heading. They do not start or display a timer and do not award progress.
+
+The Shop shows the live wallet balance, Sports as already owned, then Coupe, Muscle, GT, Roadster ($1), and Supercar ($2), with Buy or Equip actions according to ownership. Equipping an owned car calls `restyleCar` with its kind, preserving the current paint and style so the controller rebuilds model-specific handling; it also saves the existing player `carLook`. Time Trials and Shop are disabled and hidden while split screen is drawn. M2 does not add a race timer, race state, or race completion logic.
 
 ### `TimeTrialProgress`
 
@@ -65,7 +71,7 @@ Any teleport (ordinary Teleport, map teleport, or either race endpoint), leaving
 
 On a failed progress save, keep the prior progress snapshot and balance. The result view may show the completed time and medal, but must show $0 credited and a save-failed notice; a purchase remains unowned and shows a save-failed notice. Do not claim that a payout was credited or a purchase completed.
 
-For every race card, render all three target values in the menu. The result view repeats those three values and highlights the target achieved or Unranked. While a target is still unset before M5 calibration, show `TBD`; do not silently substitute a guessed target. Each endpoint teleport uses the race's exact safe staging coordinate and heading, selects car mode, and invokes the common `teleportTo`/camera reset path. It starts no run and awards no progress; if a run is active, it cancels that run first.
+For every race card, render all three target values in the menu. In M2, unset menu values display as `—`; later result views repeat all three values and highlight the target achieved or Unranked, showing `TBD` for targets still unset before M5 calibration. Each endpoint teleport uses the race's exact safe staging coordinate and heading, selects car mode, and invokes the common `teleportTo`/camera reset path. It starts no run and awards no progress; in later milestones, if a run is active, it cancels that run first.
 
 `CarShop` public methods: `open()`, `buy(kind)`, `equip(kind)`, `render()`, and `dispose()`. Product data: coupe, muscle, GT, roadster at 100 cents; supercar at 200 cents. Product card copy, handling descriptions, and paint/style presentation are M2 UI decisions. `buy` checks race state in the operation as well as disabling its UI, then calls `TimeTrialProgress.purchase`. `equip` requires ownership, car mode, no active race, speed below 0.1 m/s, `airborne !== true`, no tumble, and no train, trailer, or machine state; enforce the same predicate in the operation and UI. It then calls `restyleCar({ kind, hex, style })` and `savePlayerState()`. Display current owned/balance states from the shared progress instance, not a second cached wallet.
 
