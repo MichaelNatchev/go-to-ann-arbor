@@ -13,6 +13,7 @@ const CHROMIUM = process.env.CHROMIUM_PATH || '/home/michael/.cache/ms-playwrigh
 const SCREENSHOTS = resolve(process.env.M2_SCREENSHOT_DIR || resolve(tmpdir(), `ann-arbor-m2-${process.pid}`));
 const BASE_TIMEOUT = Number(process.env.M2_LOAD_TIMEOUT || 300_000);
 const SKIP_TELEPORTS = process.env.M2_SKIP_TELEPORTS === '1';
+const ERRORS_ONLY = process.env.M2_ERRORS_ONLY === '1';
 const checks = [];
 const pageErrors = [];
 let server;
@@ -188,7 +189,7 @@ async function teleportCheck(page, race, endpointKey, screenshotDir) {
 async function run() {
   assert.ok(existsSync(CHROMIUM), `Chromium executable missing: ${CHROMIUM}`);
   assert.ok(!SCREENSHOTS.startsWith(`${ROOT}${sep}`), 'Screenshots must stay outside the repository');
-  await mkdir(SCREENSHOTS, { recursive: true });
+  if (!ERRORS_ONLY) await mkdir(SCREENSHOTS, { recursive: true });
   const url = await startServer();
   browser = await chromium.launch({
     headless: true,
@@ -215,6 +216,12 @@ async function run() {
   };
   collectPageErrors(page);
   await appReady(page, url);
+
+  if (ERRORS_ONLY) {
+    console.log(JSON.stringify({ mode: 'browser-errors-only', pageErrors }, null, 2));
+    if (pageErrors.length) process.exitCode = 1;
+    return;
+  }
 
   const toolbar = await page.evaluate(() => ['btn-teleport', 'btn-time-trials', 'btn-car-shop', 'btn-open-map']
     .map((id) => document.getElementById(id)?.querySelector('.tool-label')?.textContent?.trim() || (id === 'btn-open-map' ? 'Map' : '')));

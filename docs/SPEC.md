@@ -1,6 +1,6 @@
 # Ann Arbor Time Trials and Shop
 
-**Status:** M1–M5 are complete. M6 Shop remains in this implementation session.
+**Status:** M1–M6 are complete.
 
 ## HUD and race flow
 

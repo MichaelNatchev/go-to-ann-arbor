@@ -6,8 +6,9 @@ goldfish_path: docs/egm/DESIGN/GOLDFISH.md
 goldfish_round_used: 5
 human_review_gate: passed
 start_date: 2026-12-18
-status: in-progress
-next_step: M6 shop completion, then final errors-only headless run
+status: complete
+end_date: 2026-12-18
+next_step: /mean-review
 
 M1 build order: author the stable race and endpoint data first, then implement `TimeTrialProgress` against those IDs, then add the in-memory browser console check. No HUD, race lifecycle, or `main.js` wiring is part of this milestone.
 
@@ -133,3 +134,33 @@ Populated all five races with positive integer targets from the directed shortes
 ### Verification
 
 - No test commands run in this step. The single errors-only headless run remains deferred until Shop is complete.
+
+## Shop implementation (M6)
+
+The existing Shop implementation satisfies the M6 purchase and equip paths. `CarShop.buy` blocks purchases during a race and delegates wallet deduction plus ownership to the shared `TimeTrialProgress.purchase`; rendering reads the shared balance and ownership. `CarShop.equip` requires ownership, car mode, a stopped grounded car, no race, and no train, trailer, rig, or machine state, then calls `restyleCar` with the purchased kind while preserving paint and style, and saves the existing player `carLook`. `main.js` supplies the same progress object used by race results and passes the race-active guard. Reset Game resets the player state without clearing the separate `timeTrials` save. No additional product code change was needed for M6.
+
+The requested final browser check is errors-only. `tools/test-m2-browser.mjs` supports `M2_ERRORS_ONLY=1`, which loads the game, waits for initialization, reports page and console errors, and skips outdated M2 assertions and screenshots.
+
+### Drift
+
+- date: 2026-12-18
+- type: verification-scope clarification
+- description: The one-shot errors-only browser run needed a mode in `tools/test-m2-browser.mjs`, which was not listed among the product implementation files.
+- proposed resolution: Add an opt-in test-harness mode under `tools/` for the user's requested final check; it does not change game behavior.
+- status: resolved by user instruction and logged in the M6 verification scope.
+
+### Files touched
+
+| path | change | status |
+|---|---|---|
+| `tools/test-m2-browser.mjs` | Add the opt-in errors-only headless browser mode. | done |
+| `docs/DESIGN.md` | Mark M6 complete and describe the requested verification scope. | done |
+| `docs/SPEC.md` | Mark M1–M6 complete. | done |
+| `docs/egm/DESIGN/IMPLEMENT.md` | Record M6 review and the verification-scope clarification. | done |
+
+### Verification
+
+- step: Run the existing headless browser script once in errors-only mode.
+- command: `M2_ERRORS_ONLY=1 node tools/test-m2-browser.mjs`
+- result: pass
+- notes: The sandbox's first launch was blocked before Chromium startup by loopback bind permission. The approved rerun loaded the game once and reported `pageErrors: []`; no full M2 assertions or screenshots ran. Broader M6 gameplay regression checks were not run under the user's requested errors-only limit.
