@@ -15,6 +15,12 @@ function formatTime(ms) {
   return `${minutes}:${String(seconds).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
 }
 
+function formatMoney(cents) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: 2
+  }).format(cents / 100);
+}
+
 function button(label, className, attributes = {}) {
   const el = document.createElement('button');
   el.type = 'button';
@@ -45,6 +51,7 @@ export class TimeTrials {
     this.onStateChange = onStateChange;
     this.popover = document.getElementById('time-trials-popover');
     this.list = document.getElementById('time-trials-list');
+    this.resultEl = document.getElementById('tt-result');
     this.hud = document.getElementById('time-trial-hud');
     this.expanded = new Set();
     this.race = null;
@@ -135,6 +142,8 @@ export class TimeTrials {
     }
 
     this.race = race;
+    this.resultEl?.replaceChildren();
+    if (this.resultEl) this.resultEl.hidden = true;
     this.phase = 'countdown';
     this.countdownEndsAt = performance.now() + 3000;
     this.startedAt = 0;
@@ -223,18 +232,96 @@ export class TimeTrials {
     return Math.abs(lateral) <= 7;
   }
 
+  rankFor(race, timeMs) {
+    if (TARGETS.some(([, key]) => !Number.isSafeInteger(race.targets[key]) || race.targets[key] <= 0)) return 'Unranked';
+    for (const [rank, key] of TARGETS) if (timeMs <= race.targets[key]) return rank;
+    return 'Unranked';
+  }
+
   finish(timeMs) {
     if (this.phase !== 'running') return false;
-    const result = { raceId: this.race.id, race: this.race, timeMs };
+    const race = this.race;
+    const rank = this.rankFor(race, timeMs);
+    const settlement = this.progress.recordResult(race.id, { timeMs, rank });
+    const result = { race, timeMs, rank, settlement };
     this.phase = 'finished';
     this.clearRaceVisuals();
     this.previousCarPosition = null;
     this.hudClearAt = performance.now() + 5000;
     this.updateHud(`Finished · ${formatTime(timeMs)}`);
-    this.notice(`Finished ${this.race.name} · ${formatTime(timeMs)}`);
+    this.notice(settlement.ok
+      ? `Finished ${race.name} · ${rank} · ${formatTime(timeMs)}`
+      : 'Race result could not be saved.');
     this.render();
     this.onStateChange();
+    this.openMenu();
+    this.renderResult(result);
     return result;
+  }
+
+  renderResult({ race, timeMs, rank, settlement }) {
+    if (!this.resultEl) return;
+    const saved = settlement.snapshot.races[race.id];
+    const earned = settlement.ok ? settlement.creditedCents : 0;
+    const card = document.createElement('section');
+    card.className = 'tt-result-card';
+
+    const heading = document.createElement('div');
+    heading.className = 'tt-result-heading';
+    const raceName = document.createElement('span');
+    raceName.className = 'tt-result-race';
+    raceName.textContent = race.name;
+    const runTime = document.createElement('strong');
+    runTime.className = 'tt-result-time';
+    runTime.textContent = formatTime(timeMs);
+    heading.append(raceName, runTime);
+
+    const outcome = document.createElement('div');
+    outcome.className = 'tt-result-outcome';
+    const medal = document.createElement('strong');
+    medal.className = `tt-result-rank${rank === 'Unranked' ? ' is-unranked' : ''}`;
+    medal.textContent = rank;
+    const best = document.createElement('span');
+    best.textContent = settlement.ok && settlement.bestTimeImproved ? 'New personal best' : `Best ${formatTime(saved?.bestMs)}`;
+    outcome.append(medal, best);
+
+    const targets = document.createElement('div');
+    targets.className = 'tt-result-targets';
+    for (const [label, key] of TARGETS) {
+      const target = document.createElement('div');
+      target.className = 'tt-result-target';
+      if (rank === label) target.classList.add('is-achieved');
+      const name = document.createElement('span');
+      name.textContent = label;
+      const value = document.createElement('strong');
+      value.textContent = race.targets[key] == null ? 'TBD' : formatTime(race.targets[key]);
+      target.append(name, value);
+      targets.append(target);
+    }
+
+    const wallet = document.createElement('div');
+    wallet.className = 'tt-result-wallet';
+    const earnedRow = document.createElement('span');
+    earnedRow.textContent = 'Cash earned';
+    const earnedValue = document.createElement('strong');
+    earnedValue.textContent = `+${formatMoney(earned)}`;
+    const balanceRow = document.createElement('span');
+    balanceRow.textContent = 'Balance';
+    const balanceValue = document.createElement('strong');
+    balanceValue.textContent = formatMoney(settlement.snapshot.walletCents);
+    wallet.append(earnedRow, earnedValue, balanceRow, balanceValue);
+
+    card.append(heading, outcome, targets, wallet);
+    if (!settlement.ok) {
+      const error = document.createElement('p');
+      error.className = 'tt-result-error';
+      error.textContent = settlement.reason === 'save-failed'
+        ? 'This result could not be saved. No cash was credited.'
+        : 'This result could not be recorded.';
+      card.append(error);
+    }
+    this.resultEl.replaceChildren(card);
+    this.resultEl.hidden = false;
   }
 
   cancel(reason = null, { silent = false } = {}) {

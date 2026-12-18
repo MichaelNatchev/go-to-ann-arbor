@@ -7,7 +7,7 @@ goldfish_round_used: 5
 human_review_gate: passed
 start_date: 2026-12-18
 status: in-progress
-next_step: M5 results and targets, then M6 shop completion
+next_step: M5 target calibration, then M6 shop completion
 
 M1 build order: author the stable race and endpoint data first, then implement `TimeTrialProgress` against those IDs, then add the in-memory browser console check. No HUD, race lifecycle, or `main.js` wiring is part of this milestone.
 
@@ -99,3 +99,21 @@ Completed the Race step requested on 2026-12-18: a working Race action, car tele
 ### Verification
 
 - No test commands run in this step, per the user's request. Run the existing headless browser script once after all four steps, in errors-only mode.
+
+## Results implementation (M5 results)
+
+Race completion now ranks the elapsed time, records it through `TimeTrialProgress.recordResult`, and displays the run time, medal, all targets, cash credited, current balance, and best-time status. Missing targets leave the race Unranked. Failed saves show no cash credited and leave the displayed balance at the last saved value.
+
+### Files touched
+
+| path | change | status |
+|---|---|---|
+| `Web/js/time-trials.js` | Rank finished runs, settle through the shared progress store, and render save-safe results. | done |
+| `Web/index.html` | Add the race results region to the Time Trials popover. | done |
+| `Web/css/style.css` | Style medal, target, cash, and balance results. | done |
+| `docs/DESIGN.md` | Track current M5 Results status. | done |
+| `docs/SPEC.md` | Track current feature status. | done |
+
+### Verification
+
+- No test commands run in this step. The single errors-only headless run remains deferred until Targets and Shop are complete.

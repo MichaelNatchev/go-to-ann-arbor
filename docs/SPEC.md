@@ -1,6 +1,6 @@
 # Ann Arbor Time Trials and Shop
 
-**Status:** M1 and M2 are complete. The current implementation session covers the requested M3–M6 Race, Results, Targets, and Shop work.
+**Status:** M1–M4 and M5 Results are complete. M5 target calibration and M6 Shop remain in this implementation session.
 
 ## HUD and race flow
 
