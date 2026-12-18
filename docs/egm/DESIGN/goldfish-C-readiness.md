@@ -1,0 +1,12 @@
+NOT-READY
+
+1. The five race IDs are described as stable, but no ID values are specified. What IDs should be used for persisted race records? (doc: `docs/DESIGN.md`, “Proposed files and interfaces”)
+2. The design requires ten safe endpoint anchors and says to calibrate them by driving, but gives no exact coordinates or headings, nor a test for what counts as safe placement. Are those choices left to the implementer, and what placement criteria should they meet? (doc: `docs/DESIGN.md`, “Milestones M1–M6”; `docs/SPEC.md`, “Race-section teleports”)
+3. Targets are to be set “from those runs,” but the documents do not say how to derive Gold, Silver, and Bronze times from the calibration runs. What target-setting rule should be used? (doc: `docs/DESIGN.md`, “Proposed files and interfaces”; `docs/SPEC.md`, “Target times and rank”)
+4. The finish gate is to detect crossings, but its position, dimensions, and crossing direction are unspecified. Should crossing it in either direction complete a race? (doc: `docs/DESIGN.md`, “M4 — Finish gate and minimap”; `docs/SPEC.md`, “HUD and race flow”)
+5. “Starting another activity” cancels a run, but the activity triggers are not enumerated. Which actions or mode changes should cancel it? (doc: `docs/SPEC.md`, “HUD and race flow”)
+6. The documents do not specify whether an Unranked run updates the saved best time or rank. Should it be shown only for that result, or recorded in race progress? (doc: `docs/SPEC.md`, “Progress and persistence”; `docs/DESIGN.md`, “TimeTrialProgress”)
+7. The test plan calls for checking display format, but no time format is specified. How should run times and target times be formatted? (doc: `docs/DESIGN.md`, “Test plan”)
+8. Failed saves must not appear as credited payouts or completed purchases, but the UI response to a save failure is unspecified. What should the results and Shop show in that case? (doc: `docs/SPEC.md`, “Progress and persistence”)
+9. Equip requires the car to be “stopped and grounded,” but the documents do not define the stopped threshold or how grounded state should be checked. What conditions should enable Equip? (doc: `docs/DESIGN.md`, “Car handling: confirmed path”; `docs/SPEC.md`, “In-game cash and Shop”)
+10. Shop cards must show a short handling description, but no descriptions or rules for generating them are given. What descriptions should each product use? (doc: `docs/SPEC.md`, “In-game cash and Shop”; `docs/DESIGN.md`, “CarShop”)
