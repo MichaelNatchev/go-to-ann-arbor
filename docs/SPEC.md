@@ -1,6 +1,6 @@
 # Ann Arbor Time Trials and Shop
 
-**Status:** M1–M4 and M5 Results are complete. M5 target calibration and M6 Shop remain in this implementation session.
+**Status:** M1–M5 are complete. M6 Shop remains in this implementation session.
 
 ## HUD and race flow
 
@@ -30,7 +30,17 @@ All five places exist in map data, so no swap is needed. Set exact start grids a
 
 Each race has three time targets: **Gold**, **Silver**, and **Bronze**, fastest to slowest. Award the best target beaten: time at or below Gold earns Gold; otherwise a time at or below Silver earns Silver; otherwise a time at or below Bronze earns Bronze; slower is Unranked. Runs are scored only against these targets. Show all three target times in the race list and result screen, including which target the player beat.
 
-The real target times remain unset in M1. Store each Gold, Silver, and Bronze target as `null` until calibration in M5 after the M4 finish gate is playable; show unset targets as TBD. M2 verifies endpoint placement. Bronze must be achievable in the starter Sports car. Any shop car can run any race; its model-specific handling applies.
+M1 left target times unset; M5 populates them after the finish gate is playable and shows any still-unset target as TBD. Bronze is set for an easy starter Sports run. Any shop car can run any race; its model-specific handling applies.
+
+Current targets use the minimap's shortest directed road route between the authored anchors, including their staging offsets. Gold uses 18 m/s, Silver 14 m/s, and Bronze 9 m/s to leave a comfortable starter-car margin.
+
+| Race | Route length | Gold | Silver | Bronze |
+| --- | ---: | ---: | ---: | ---: |
+| The Diag → Michigan Stadium | 2,409 m | 2:13.833 | 2:52.071 | 4:27.667 |
+| Michigan Union → Kerrytown | 1,481 m | 1:22.278 | 1:45.786 | 2:44.556 |
+| Main St → Gallup Park | 4,273 m | 3:57.389 | 5:05.214 | 7:54.778 |
+| Lurie Tower → Michigan Union | 3,551 m | 3:17.278 | 4:13.643 | 6:34.556 |
+| Michigan Stadium → Nichols Arboretum | 3,886 m | 3:35.889 | 4:37.571 | 7:11.778 |
 
 ## In-game cash and Shop
 

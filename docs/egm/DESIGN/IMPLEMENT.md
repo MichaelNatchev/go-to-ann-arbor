@@ -7,7 +7,7 @@ goldfish_round_used: 5
 human_review_gate: passed
 start_date: 2026-12-18
 status: in-progress
-next_step: M5 target calibration, then M6 shop completion
+next_step: M6 shop completion, then final errors-only headless run
 
 M1 build order: author the stable race and endpoint data first, then implement `TimeTrialProgress` against those IDs, then add the in-memory browser console check. No HUD, race lifecycle, or `main.js` wiring is part of this milestone.
 
@@ -117,3 +117,19 @@ Race completion now ranks the elapsed time, records it through `TimeTrialProgres
 ### Verification
 
 - No test commands run in this step. The single errors-only headless run remains deferred until Targets and Shop are complete.
+
+## Targets implementation (M5 calibration)
+
+Populated all five races with positive integer targets from the directed shortest road-network length between their authored anchors. Gold and Silver use 18 m/s and 14 m/s; Bronze uses 9 m/s to give the starter Sports car margin. Lengths use the same road graph and staging offsets as the minimap route.
+
+### Files touched
+
+| path | change | status |
+|---|---|---|
+| `Web/js/time-trial-data.js` | Derive Gold/Silver/Bronze milliseconds from each route length. | done |
+| `docs/DESIGN.md` | Record the route-derived target approach and M5 status. | done |
+| `docs/SPEC.md` | Record calibrated route lengths and target times. | done |
+
+### Verification
+
+- No test commands run in this step. The single errors-only headless run remains deferred until Shop is complete.

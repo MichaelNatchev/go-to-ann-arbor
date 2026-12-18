@@ -19,19 +19,26 @@ export const TIME_TRIAL_ENDPOINTS = Object.freeze({
   arb: Object.freeze({ id: 'arb', name: 'Nichols Arboretum', x: 2426.7, z: 21.2, heading: -1.158 })
 });
 
-const targets = () => Object.freeze({ goldMs: null, silverMs: null, bronzeMs: null });
-const race = (id, name, start, finish) => Object.freeze({
+// Targets follow the city's shortest mapped road route between the nearest junctions,
+// including the authored staging offsets. Bronze uses a lower 9 m/s average for starter-car margin.
+const targets = (routeMeters) => Object.freeze({
+  goldMs: Math.round(routeMeters / 18 * 1000),
+  silverMs: Math.round(routeMeters / 14 * 1000),
+  bronzeMs: Math.round(routeMeters / 9 * 1000)
+});
+const race = (id, name, start, finish, routeMeters) => Object.freeze({
   id,
   name,
   start: TIME_TRIAL_ENDPOINTS[start],
   finish: TIME_TRIAL_ENDPOINTS[finish],
-  targets: targets()
+  targets: targets(routeMeters)
 });
 
+// Route lengths in metres from the same directed shortest-route graph used by the minimap GPS.
 export const TIME_TRIAL_RACES = Object.freeze([
-  race('diag-stadium', 'The Diag → Michigan Stadium', 'diag', 'stadium'),
-  race('union-kerrytown', 'Michigan Union → Kerrytown', 'union', 'kerrytown'),
-  race('main-gallup', 'Main St → Gallup Park', 'mainst', 'gallup'),
-  race('lurie-union', 'Lurie Tower → Michigan Union', 'lurie', 'union'),
-  race('stadium-arb', 'Michigan Stadium → Nichols Arboretum', 'stadium', 'arb')
+  race('diag-stadium', 'The Diag → Michigan Stadium', 'diag', 'stadium', 2409),
+  race('union-kerrytown', 'Michigan Union → Kerrytown', 'union', 'kerrytown', 1481),
+  race('main-gallup', 'Main St → Gallup Park', 'mainst', 'gallup', 4273),
+  race('lurie-union', 'Lurie Tower → Michigan Union', 'lurie', 'union', 3551),
+  race('stadium-arb', 'Michigan Stadium → Nichols Arboretum', 'stadium', 'arb', 3886)
 ]);
