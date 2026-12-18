@@ -20,13 +20,13 @@ The result screen shows the run time, all three target times, achieved rank (hig
 | Lurie Tower → Michigan Union | **UM Lurie Tower** exists in `GEO.places` at approximately (2655.9, −1372.4); it has no authored Teleport location. The Union is a named landmark and Teleport destination. | Add a curated start anchor near Bonisteel Blvd (about 179 m from the mapped tower point), then confirm safe car placement. |
 | Michigan Stadium → Nichols Arboretum | Both are named landmarks and have authored Teleport locations. | Finish at a reachable Arb perimeter access, not the wooded landmark centre; the current Arb Teleport point is more than 300 m from a named road. |
 
-All five places exist in map data, so no swap is needed. Set exact start grids and finish gates on safe, drivable approaches. The coordinates and road distances were checked against `js/city-config.js` and `js/city-geodata.js` using the current authored arrivals and `nearestRoads`.
+All five places exist in map data, so no swap is needed. Set exact start grids and finish gates on safe, drivable approaches. The coordinates and road distances were checked against `Web/js/city-config.js` and `Web/js/city-geodata.js` using the current authored arrivals and `nearestRoads`.
 
 ## Target times and rank
 
-Each race has three authored time targets: **Gold**, **Silver**, and **Bronze**, fastest to slowest. Award the best target beaten: time at or below Gold earns Gold; otherwise a time at or below Silver earns Silver; otherwise a time at or below Bronze earns Bronze; slower is Unranked. Show all three target times in the race list and result screen, including which target the player beat.
+Each race has three time targets: **Gold**, **Silver**, and **Bronze**, fastest to slowest. Award the best target beaten: time at or below Gold earns Gold; otherwise a time at or below Silver earns Silver; otherwise a time at or below Bronze earns Bronze; slower is Unranked. Runs are scored only against these targets. Show all three target times in the race list and result screen, including which target the player beat.
 
-The real target times remain unset in this plan. In M1, drive each route and set the three targets from those runs. Bronze must be achievable in the starter Sports car. Any shop car can run any race; its model-specific handling applies.
+The real target times remain unset in this plan. In M1, drive each route and set its three targets from those runs. Bronze must be achievable in the starter Sports car. Any shop car can run any race; its model-specific handling applies.
 
 ## In-game cash and Shop
 

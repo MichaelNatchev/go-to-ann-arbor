@@ -4,16 +4,16 @@
 
 ## Existing code paths
 
-- `index.html` and `css/style.css` define the HUD toolbar, native popovers, and golf HUD treatment.
-- `js/main.js` owns `teleportTo`, `selectMode`, `showNotice`, `GolfPlay`, `CityMapSystem`, `ControllerManager`, per-frame updates, and `savePlayerState()`.
-- `js/golf-play.js` is the lifecycle reference for start/update/cancel/dispose and notices.
-- `lamp-game.js` provides the existing `save`/`load` API. There is no current wallet, currency, or payment flow; implement dollars as local game data only.
-- `js/city-config.js` provides `LANDMARKS`, `TELEPORT_LOCATIONS`, and `nearestRoads`; `js/city-geodata.js` contains the named map places and roads.
-- `js/cars.js` exports `BODY_SPECS` for coupe, muscle, GT, roadster, and supercar. `js/controllers.js` owns the private `CAR_HANDLING` table and `carDrive(kind)`.
+- `Web/index.html` and `Web/css/style.css` define the HUD toolbar, native popovers, and golf HUD treatment.
+- `Web/js/main.js` owns `teleportTo`, `selectMode`, `showNotice`, `GolfPlay`, `CityMapSystem`, `ControllerManager`, per-frame updates, and `savePlayerState()`.
+- `Web/js/golf-play.js` is the lifecycle reference for start/update/cancel/dispose and notices.
+- `Web/lamp-game.js` provides the existing `save`/`load` API. There is no current wallet, currency, or payment flow; implement dollars as local game data only.
+- `Web/js/city-config.js` provides `LANDMARKS`, `TELEPORT_LOCATIONS`, and `nearestRoads`; `Web/js/city-geodata.js` contains the named map places and roads.
+- `Web/js/cars.js` exports `BODY_SPECS` for coupe, muscle, GT, roadster, and supercar. `Web/js/controllers.js` owns the private `CAR_HANDLING` table and `carDrive(kind)`.
 
 ## Car handling: confirmed path
 
-Handling is keyed by model kind in `js/controllers.js`: `carDrive(kind)` combines the base drive with `CAR_HANDLING[kind]`. `createCarEntity(look)` stores that result as the car's `drive`. `ControllerManager.restyleCar(look)` builds a fresh entity for `look.kind`, assigns that entity state (including `drive`) onto the existing car, preserves its position and heading, and updates `carLook`. Therefore Shop Equip must call `restyleCar` with the purchased model's `kind`; changing only `hex`/paint would not equip the model. The existing load path also calls `restyleCar(saved.carLook)`, while `savePlayerState()` persists `carLook`.
+Handling is keyed by model kind in `Web/js/controllers.js`: `carDrive(kind)` combines the base drive with `CAR_HANDLING[kind]`. `createCarEntity(look)` stores that result as the car's `drive`. `ControllerManager.restyleCar(look)` builds a fresh entity for `look.kind`, assigns that entity state (including `drive`) onto the existing car, preserves its position and heading, and updates `carLook`. Therefore Shop Equip must call `restyleCar` with the purchased model's `kind`; changing only `hex`/paint would not equip the model. The existing load path also calls `restyleCar(saved.carLook)`, while `savePlayerState()` persists `carLook`.
 
 `createCarEntity` initializes a new car at speed zero, and `restyleCar` replaces the current dynamic state with that fresh state. Only allow Equip when the player car is stopped and grounded, and disable it during a race. Do not expose or mutate `CAR_HANDLING` from the Shop; select a model kind and let the existing controller path apply its speed, acceleration, braking, grip, and steering values.
 
@@ -22,15 +22,15 @@ Handling is keyed by model kind in `js/controllers.js`: `carDrive(kind)` combine
 | File | Responsibility |
 | --- | --- |
 | `docs/SPEC.md` | Product behavior, map check, medals, payout schedule, Shop, and endpoint teleport behavior. |
-| `index.html` | HUD order Teleport / Time Trials / Shop / Map; race and Shop popovers; timer and results. |
-| `css/style.css` | Toolbar/popover styling, three target times per race, results and balance on touch and small screens. |
-| `js/time-trial-progress.js` (new) | M1 foundation: load/validate the versioned wallet, owned car kinds, and race records; the only writer for `timeTrials`. |
-| `js/time-trial-data.js` (new) | Five race IDs and names, safe start/finish anchors, and per-race Gold/Silver/Bronze targets. M1 fills target values by driving the routes. |
-| `js/time-trials.js` (new) | Race menu, endpoint teleports, lifecycle, countdown/timer, finish detection, rank/result display, and calls into progress settlement. |
-| `js/car-shop.js` (new) | Five products and prices; Shop UI; calls the progress store for purchases and `ControllerManager.restyleCar` to equip. |
-| `js/city-config.js` | Add the curated, drivable Lurie Tower anchor; keep race starts/finishes tied to authored or checked safe anchors. |
-| `js/city-map.js` | Add/clear a dedicated race finish marker without setting or overwriting the GPS waypoint. |
-| `js/main.js` | Construct one `TimeTrialProgress` and pass that same instance to `TimeTrials` and `CarShop`; connect notices, teleport, mode, restyle, frame, and dispose paths. |
+| `Web/index.html` | HUD order Teleport / Time Trials / Shop / Map; race and Shop popovers; timer and results. |
+| `Web/css/style.css` | Toolbar/popover styling, three target times per race, results and balance on touch and small screens. |
+| `Web/js/time-trial-progress.js` (new) | M1 foundation: load/validate the versioned wallet, owned car kinds, and race records; the only writer for `timeTrials`. |
+| `Web/js/time-trial-data.js` (new) | Five race IDs and names, safe start/finish anchors, and per-race Gold/Silver/Bronze targets. M1 fills target values by driving the routes. |
+| `Web/js/time-trials.js` (new) | Race menu, endpoint teleports, lifecycle, countdown/timer, finish detection, rank/result display, and calls into progress settlement. |
+| `Web/js/car-shop.js` (new) | Five products and prices; Shop UI; calls the progress store for purchases and `ControllerManager.restyleCar` to equip. |
+| `Web/js/city-config.js` | Add the curated, drivable Lurie Tower anchor; keep race starts/finishes tied to authored or checked safe anchors. |
+| `Web/js/city-map.js` | Add/clear a dedicated race finish marker without setting or overwriting the GPS waypoint. |
+| `Web/js/main.js` | Construct one `TimeTrialProgress` and pass that same instance to `TimeTrials` and `CarShop`; connect notices, teleport, mode, restyle, frame, and dispose paths. |
 
 ### `TimeTrialProgress`
 
