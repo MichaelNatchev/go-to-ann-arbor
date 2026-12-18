@@ -577,6 +577,16 @@ body.hud-minimized .icon-show {
 
 .time-trials-popover { width: min(520px, calc(100vw - 16px)); }
 .car-shop-popover { width: min(390px, calc(100vw - 16px)); }
+.time-trial-hud {
+  position: fixed; z-index: 20; top: max(84px, calc(var(--edge) + 64px)); left: 50%; transform: translateX(-50%);
+  min-width: 124px; padding: 9px 18px; display: flex; justify-content: center; align-items: center;
+  border: 1px solid rgba(255, 203, 5, .7); border-radius: 12px; background: rgba(12, 15, 20, .88);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .35); color: #fff; font-size: 20px; font-weight: 750;
+  font-variant-numeric: tabular-nums; letter-spacing: .04em; pointer-events: none; backdrop-filter: blur(10px);
+}
+.time-trial-hud[hidden] { display: none; }
+.time-trial-hud.is-countdown { min-width: 108px; padding: 12px 22px; color: #ffcb05; font-size: 48px; }
+.time-trial-hud.is-finished { color: #ffcb05; }
 .time-trials-list, .car-shop-list { display: grid; gap: 5px; }
 .tt-race-card { padding: 2px 4px 7px; border-bottom: 1px solid var(--divider); }
 .tt-race-card:last-child { border-bottom: 0; }

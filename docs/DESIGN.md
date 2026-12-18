@@ -1,6 +1,6 @@
 # Time Trials and Shop design
 
-**Scope:** M1 is complete. The current implementation handoff is M2 HUD menus and endpoint teleports only; M3–M6 remain a roadmap.
+**Scope:** M1 and M2 are complete. This implementation session covers M3–M6 as the requested Race, Results, Targets, and Shop steps.
 
 ## Existing code paths
 
@@ -83,6 +83,8 @@ For every race card, render all three target values in the menu. In M2, unset me
 4. **M4 — Finish gate and minimap:** add the world gate and dedicated minimap marker. Detect gate crossing between frames; accept any route. Marker operations do not change the GPS waypoint; endpoint teleports retain the shared teleport helper's normal waypoint-clearing behavior.
 5. **M5 — Medals, results, and payouts:** after the M4 finish gate is playable, calibrate each race's targets using the starter Sports car on the fastest repeatable valid route; Bronze must be achievable. If any target for a given race is unset, only that race remains Unranked; fully calibrated races can still award ranks. Round elapsed time to the nearest millisecond before comparing integer millisecond targets. Calculate Gold/Silver/Bronze/Unranked, show all three targets and highlight the achieved rank, then settle Bronze $2, Silver $3, Gold $4 totals through `TimeTrialProgress`; promote with only the difference and pay no repeat for the same rank.
 6. **M6 — Shop purchases, handling, and regression:** buy cars atomically through `TimeTrialProgress`, equip while stopped through `restyleCar`, and verify handling and `carLook` restore. Check Reset Game preserves progress and regress Teleport, golf, map, and other vehicle modes.
+
+Implementation status: M1, M2, M3, and M4 are complete. M5 is Results and Targets; M6 is Shop. Targets use shortest mapped road-network route lengths between the authored anchors, with Gold/Silver averages near 18/14 m/s and a deliberately easier Bronze average near 9 m/s.
 
 ## Test plan
 

@@ -771,6 +771,7 @@ class CityMapSystem {
     this.textWidths = new Map();
     // No GPS route until a teleport sets one; Clear route on the full map takes it away
     this.waypoint = null;
+    this.raceMarker = null;
 
     // Street names measured before the web font arrived would be spaced for the fallback font: measure & draw again
     if (document.fonts) {
@@ -1536,6 +1537,13 @@ class CityMapSystem {
   // the police helicopter over the player, or null (main.js, each frame): its mark on both maps
   setPoliceHeli(at) { this.policeHeli = at || null; }
 
+  // The race's finish marker is separate from the player's GPS waypoint.
+  setRaceMarker(endpoint) {
+    this.raceMarker = endpoint ? { x: endpoint.x, z: endpoint.z } : null;
+  }
+
+  clearRaceMarker() { this.raceMarker = null; }
+
   // the cruiser chasing the player, or null (main.js, each frame): its dot on both maps, and the radar's edge flashing
   setPursuer(car) {
     this.pursuer = car || null;
@@ -1699,6 +1707,22 @@ class CityMapSystem {
       const wy = toY(this.waypoint.z);
       drawRoute(ctx, this.routeFor(r, px, pz), toX, toY, 3);
       drawWaypoint(ctx, wx, wy, 4.5);
+    }
+
+    // Gold finish diamond: it never changes or clears the active GPS waypoint.
+    if (this.raceMarker) {
+      const x = toX(this.raceMarker.x), y = toY(this.raceMarker.z);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffcb05';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(-4, -4, 8, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Landmark blips

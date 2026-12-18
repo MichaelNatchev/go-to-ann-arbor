@@ -1,6 +1,6 @@
 # Ann Arbor Time Trials and Shop
 
-**Status:** M1 progress storage and race data are complete. The current implementation handoff is M2 HUD menus and endpoint teleports; race lifecycle and race logic remain out of scope until M3 and later.
+**Status:** M1 and M2 are complete. The current implementation session covers the requested M3–M6 Race, Results, Targets, and Shop work.
 
 ## HUD and race flow
 
@@ -8,7 +8,7 @@ Time Trials are player 1 only and are disabled while split screen is active. UI 
 
 Place the HUD controls in this order: **Teleport**, **Time Trials**, **Shop**, **Map**. The Time Trials popover lists all five races with best time, best rank, and that race's three target times. Selecting a race exposes **Race**, **Teleport to start**, and **Teleport to finish**. The teleport actions put the player in a car at the same safe, road-side anchors used by the race; they do not start a timer or award cash.
 
-In the M2 race list, show `—` for best time, rank, or target values that are unset. The **Race** action is visible but disabled until M3. The Shop shows the wallet balance and Sports as owned, followed by Coupe, Muscle, GT, and Roadster at $1 each and Supercar at $2; each car offers Buy or Equip based on ownership. Equipping uses the existing car restyle path so the selected model's handling takes effect. Hide or disable the Time Trials and Shop controls while split screen is active.
+Show `—` for an unset best time or rank. The M2-only disabled Race state ended in M3: Race is enabled while idle and disabled during an active run. The Shop shows the wallet balance and Sports as owned, followed by Coupe, Muscle, GT, and Roadster at $1 each and Supercar at $2; each car offers Buy or Equip based on ownership. Equipping uses the existing car restyle path so the selected model's handling takes effect. Hide or disable the Time Trials and Shop controls while split screen is active.
 
 Race puts the player at the start in a car, shows 3–2–1, and starts the HUD timer on GO. The world finish gate and minimap marker identify the finish. The route is free: no checkpoints or wrong-way penalty; crossing the finish gate completes the run. Teleporting, leaving the car, or starting another activity cancels an unfinished run without a record or payout. Use the golf minigame lifecycle and notices for setup, countdown, cancellation, and results.
 

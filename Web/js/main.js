@@ -1834,6 +1834,7 @@ async function initApp() {
   function selectMode(mode) {
     // (a landmark's flyover doesn't follow the player into another vehicle)
     endChampionFlyover();
+    if (mode !== 'car') timeTrials?.cancel('leaving the car');
     selectingMode = true;
     try { controllerManager.setMode(mode); } finally { selectingMode = false; }
     showMode(mode);
@@ -1847,7 +1848,12 @@ async function initApp() {
   // the page's half of a change of mode (buttons, hints, touch and pad controls), also for the changes the controller
   // makes on its own: thrown off a bike, knocked off by a car (controllers.js setMode)
   let selectingMode = false;
-  controllerManager.onModeChange = (mode) => { if (!selectingMode) showMode(mode); };
+  let timeTrials = null;
+  let carShop = null;
+  controllerManager.onModeChange = (mode) => {
+    if (mode !== 'car') timeTrials?.cancel('leaving the car');
+    if (!selectingMode) showMode(mode);
+  };
   function showMode(mode) {
     touchControls.setMode(controllerManager.activeMode);
     gamepadControls.reset();
@@ -1893,6 +1899,7 @@ async function initApp() {
   // back to now and what earlier plays left behind (parked cars swapped) forgotten
   function resetGame() {
     const cm = controllerManager;
+    timeTrials?.cancel('reset');
     const p = cm.entities.person;
     // a round of golf or a line in the water ended now, not left to end on its own a frame later (and its saved round
     // with it)
@@ -2165,9 +2172,9 @@ async function initApp() {
     if (was === 'person' && fishing.active) { fishing.quit(); return; }
     if (was === 'person' && !p.sitting && !p.swing && !p.fallen && !p.chute && !p.onBus) {
       const tee = teeToPlay(p);
-      if (tee >= 0) { golf.start(tee); return; }
+      if (tee >= 0) { timeTrials?.cancel('golf'); golf.start(tee); return; }
       const spot = spotToFish(p);
-      if (spot >= 0) { fishing.start(spot); return; }
+      if (spot >= 0) { timeTrials?.cancel('fishing'); fishing.start(spot); return; }
     }
     // on a bench, a chair or the bleachers: up again; on a swing, a jump off it
     if (was === 'person' && p.sitting) { cm.standUp(); return; }
@@ -2912,6 +2919,7 @@ async function initApp() {
   // the landmark last teleported to, and where the player landed for it (the teleport buttons, below)
   let arrival = null;
   function teleportTo(x, z, heading = Math.PI, lookUp) {
+    timeTrials?.cancel('teleport');
     arrival = null;
     endChampionFlyover();
     const destination = controllerManager.teleportActiveTo(x, z, heading);
@@ -2979,15 +2987,22 @@ async function initApp() {
   // M2 shares one progress object between the race menu and Shop. Endpoint teleports use the same
   // car-mode, placement, control-reset and camera-reset path as the existing destination buttons.
   const timeTrialProgress = new TimeTrialProgress();
-  const timeTrials = new TimeTrials({
+  timeTrials = new TimeTrials({
     progress: timeTrialProgress,
     closeMenus: closePopovers,
+    getCar: () => controllerManager.entities.car,
+    canStart: () => !split.drawn,
+    mapSystem,
+    scene,
+    groundHeight,
+    notice: (message) => showNotice(message),
+    onStateChange: () => carShop?.render(),
     onTeleport: (endpoint) => {
       selectMode('car');
       return teleportTo(endpoint.x, endpoint.z, endpoint.heading);
     }
   });
-  const carShop = new CarShop({
+  carShop = new CarShop({
     progress: timeTrialProgress,
     getMode: () => controllerManager.activeMode,
     getCar: () => controllerManager.entities.car,
@@ -2995,7 +3010,7 @@ async function initApp() {
     restyleCar: (look) => controllerManager.restyleCar(look),
     savePlayerState,
     notice: (message) => showNotice(message),
-    raceActive: () => false
+    raceActive: () => timeTrials.active
   });
   setTimeTrialHudDisabled(split.drawn);
 
@@ -3466,6 +3481,7 @@ async function initApp() {
   function showSplit(on) {
     if (on === split.drawn) return;
     split.drawn = on;
+    if (on) timeTrials?.cancel('split screen');
     setTimeTrialHudDisabled(on);
     if (on) {
       joinSecondPlayer();
@@ -3549,7 +3565,9 @@ async function initApp() {
       swingFoci[1] = split.drawn ? split.second?.cm.entities.person.position : null;
       controllerManager.swings.update(dt, swingFoci, swingCreak);
     }
+    if (timeTrials?.inputLocked) controllerManager.resetInput();
     controllerManager.update(dt, elapsed, cameraSystem.initialized ? cameraSystem.currentPos : null);
+    timeTrials?.update();
     {
       const cm = controllerManager, look = cm.carLook;
       const mode = cm.activeMode, inCar = mode === 'car' && !cm.entities.car.bike;

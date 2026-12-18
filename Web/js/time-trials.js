@@ -1,3 +1,4 @@
+import * as THREE from 'three/webgpu';
 import { TIME_TRIAL_RACES } from './time-trial-data.js';
 
 const TARGETS = Object.freeze([
@@ -7,7 +8,7 @@ const TARGETS = Object.freeze([
 ]);
 
 function formatTime(ms) {
-  if (!Number.isSafeInteger(ms) || ms <= 0) return '—';
+  if (!Number.isSafeInteger(ms) || ms < 0) return '—';
   const minutes = Math.floor(ms / 60_000);
   const seconds = Math.floor((ms % 60_000) / 1_000);
   const millis = ms % 1_000;
@@ -23,21 +24,68 @@ function button(label, className, attributes = {}) {
   return el;
 }
 
+function positionOf(car) {
+  const position = car?.position;
+  return position && Number.isFinite(position.x) && Number.isFinite(position.z)
+    ? { x: position.x, z: position.z }
+    : null;
+}
+
 export class TimeTrials {
-  constructor({ progress, onTeleport, closeMenus = () => {} }) {
+  constructor({ progress, onTeleport, closeMenus = () => {}, getCar = () => null, canStart = () => true,
+    mapSystem = null, scene = null, groundHeight = () => 0, notice = () => {}, onStateChange = () => {} }) {
     this.progress = progress;
     this.onTeleport = onTeleport;
     this.closeMenus = closeMenus;
+    this.getCar = getCar;
+    this.canStart = canStart;
+    this.mapSystem = mapSystem;
+    this.groundHeight = groundHeight;
+    this.notice = notice;
+    this.onStateChange = onStateChange;
     this.popover = document.getElementById('time-trials-popover');
     this.list = document.getElementById('time-trials-list');
+    this.hud = document.getElementById('time-trial-hud');
     this.expanded = new Set();
+    this.race = null;
+    this.phase = 'idle';
+    this.countdownEndsAt = 0;
+    this.startedAt = 0;
+    this.goUntil = 0;
+    this.hudClearAt = 0;
+    this.previousCarPosition = null;
+    this.lastHudText = '';
     this.onClick = (event) => this.handleClick(event);
     this.onBeforeToggle = (event) => {
       if (event.newState === 'open') this.render();
     };
     this.list?.addEventListener('click', this.onClick);
     this.popover?.addEventListener('beforetoggle', this.onBeforeToggle);
+    this.finishGate = this.makeFinishGate(scene);
     this.render();
+  }
+
+  get active() { return this.phase === 'countdown' || this.phase === 'running'; }
+  get inputLocked() { return this.phase === 'countdown'; }
+
+  makeFinishGate(scene) {
+    if (!scene) return null;
+    const group = new THREE.Group();
+    group.name = 'TimeTrialFinishGate';
+    group.visible = false;
+    const material = new THREE.MeshBasicMaterial({ color: 0xffcb05 });
+    const postGeometry = new THREE.BoxGeometry(0.24, 4.4, 0.24);
+    const beamGeometry = new THREE.BoxGeometry(14, 0.34, 0.34);
+    for (const x of [-6.8, 6.8]) {
+      const post = new THREE.Mesh(postGeometry, material);
+      post.position.set(x, 2.2, 0);
+      group.add(post);
+    }
+    const beam = new THREE.Mesh(beamGeometry, material);
+    beam.position.set(0, 4.35, 0);
+    group.add(beam);
+    scene.add(group);
+    return { group, postGeometry, beamGeometry, material };
   }
 
   openMenu() {
@@ -56,6 +104,7 @@ export class TimeTrials {
     const race = TIME_TRIAL_RACES.find((item) => item.id === raceId);
     const endpoint = race?.[endpointName];
     if (!endpoint || !['start', 'finish'].includes(endpointName)) return false;
+    this.cancel('teleport');
     this.onTeleport(endpoint);
     this.closeMenus();
     return true;
@@ -71,7 +120,135 @@ export class TimeTrials {
       this.render();
       return;
     }
+    if (action.dataset.action === 'race') this.start(raceId);
     if (action.dataset.action === 'teleport') this.teleportToEndpoint(raceId, action.dataset.endpoint);
+  }
+
+  start(raceId) {
+    const race = TIME_TRIAL_RACES.find((item) => item.id === raceId);
+    if (!race || this.active || !this.canStart()) return false;
+    this.cancel(null, { silent: true });
+    const destination = this.onTeleport(race.start);
+    if (!destination) {
+      this.notice('Could not reach the race starting line.');
+      return false;
+    }
+
+    this.race = race;
+    this.phase = 'countdown';
+    this.countdownEndsAt = performance.now() + 3000;
+    this.startedAt = 0;
+    this.goUntil = 0;
+    this.previousCarPosition = positionOf(this.getCar());
+    this.hudClearAt = 0;
+    this.setFinishVisuals(race.finish);
+    this.closeMenus();
+    this.updateHud('3');
+    this.render();
+    this.onStateChange();
+    return true;
+  }
+
+  setFinishVisuals(endpoint) {
+    if (this.finishGate) {
+      this.finishGate.group.position.set(endpoint.x, this.groundHeight(endpoint.x, endpoint.z), endpoint.z);
+      this.finishGate.group.rotation.y = endpoint.heading;
+      this.finishGate.group.visible = true;
+    }
+    this.mapSystem?.setRaceMarker(endpoint);
+  }
+
+  clearRaceVisuals() {
+    if (this.finishGate) this.finishGate.group.visible = false;
+    this.mapSystem?.clearRaceMarker();
+  }
+
+  updateHud(text) {
+    if (!this.hud || text === this.lastHudText) return;
+    this.lastHudText = text;
+    this.hud.textContent = text;
+    this.hud.hidden = !text;
+    this.hud.classList.toggle('is-countdown', this.phase === 'countdown');
+    this.hud.classList.toggle('is-finished', this.phase === 'finished');
+  }
+
+  update() {
+    const now = performance.now();
+    if (this.phase === 'countdown') {
+      const left = this.countdownEndsAt - now;
+      if (left <= 0) {
+        this.phase = 'running';
+        this.startedAt = this.countdownEndsAt;
+        this.goUntil = this.countdownEndsAt + 700;
+        this.previousCarPosition = positionOf(this.getCar());
+        this.updateHud('GO!');
+        this.render();
+        this.onStateChange();
+      } else {
+        this.updateHud(String(Math.ceil(left / 1000)));
+      }
+      return;
+    }
+    if (this.phase === 'running') {
+      const timeMs = Math.max(0, Math.round(now - this.startedAt));
+      this.updateHud(now < this.goUntil ? 'GO!' : formatTime(timeMs));
+      const current = positionOf(this.getCar());
+      if (current && this.previousCarPosition && this.crossedFinish(this.previousCarPosition, current, this.race.finish)) {
+        this.finish(timeMs);
+        return;
+      }
+      this.previousCarPosition = current;
+      return;
+    }
+    if (this.phase === 'finished' && now >= this.hudClearAt) {
+      this.phase = 'idle';
+      this.race = null;
+      this.updateHud('');
+      this.render();
+      this.onStateChange();
+    }
+  }
+
+  crossedFinish(previous, current, finish) {
+    const nx = Math.sin(finish.heading), nz = Math.cos(finish.heading);
+    const tx = Math.cos(finish.heading), tz = -Math.sin(finish.heading);
+    const before = (previous.x - finish.x) * nx + (previous.z - finish.z) * nz;
+    const after = (current.x - finish.x) * nx + (current.z - finish.z) * nz;
+    if (before === after || before * after > 0) return false;
+    const fraction = before / (before - after);
+    if (fraction < 0 || fraction > 1) return false;
+    const x = previous.x + (current.x - previous.x) * fraction;
+    const z = previous.z + (current.z - previous.z) * fraction;
+    const lateral = (x - finish.x) * tx + (z - finish.z) * tz;
+    return Math.abs(lateral) <= 7;
+  }
+
+  finish(timeMs) {
+    if (this.phase !== 'running') return false;
+    const result = { raceId: this.race.id, race: this.race, timeMs };
+    this.phase = 'finished';
+    this.clearRaceVisuals();
+    this.previousCarPosition = null;
+    this.hudClearAt = performance.now() + 5000;
+    this.updateHud(`Finished · ${formatTime(timeMs)}`);
+    this.notice(`Finished ${this.race.name} · ${formatTime(timeMs)}`);
+    this.render();
+    this.onStateChange();
+    return result;
+  }
+
+  cancel(reason = null, { silent = false } = {}) {
+    if (!this.active) return false;
+    this.phase = 'idle';
+    this.race = null;
+    this.previousCarPosition = null;
+    this.countdownEndsAt = this.startedAt = this.goUntil = this.hudClearAt = 0;
+    this.clearRaceVisuals();
+    this.updateHud('');
+    this.render();
+    this.onStateChange();
+    if (reason && !silent) this.notice(`Time Trial canceled · ${reason}`);
+    return true;
   }
 
   render() {
@@ -100,8 +277,8 @@ export class TimeTrials {
       best.append(' · Rank ', document.createElement('strong'));
       best.lastChild.textContent = record?.rank || '—';
       summary.append(name, best);
-      const chevron = document.createElement('svg');
-      chevron.className = 'tt-race-chevron';
+      const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      chevron.classList.add('tt-race-chevron');
       chevron.setAttribute('viewBox', '0 0 24 24');
       chevron.setAttribute('aria-hidden', 'true');
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -134,8 +311,12 @@ export class TimeTrials {
 
       const actions = document.createElement('div');
       actions.className = 'tt-race-actions';
-      const raceButton = button('Race · available in M3', 'shop-action', { disabled: '' });
-      raceButton.setAttribute('aria-label', `Race ${race.name} (available in M3)`);
+      const racing = this.active;
+      const raceButton = button(racing ? 'Race in progress' : 'Race', 'shop-action', {
+        'data-action': 'race', 'data-race-id': race.id
+      });
+      raceButton.disabled = racing;
+      raceButton.setAttribute('aria-label', `Race ${race.name}`);
       const start = button(`Teleport to start · ${race.start.name}`, 'shop-action', {
         'data-action': 'teleport', 'data-race-id': race.id, 'data-endpoint': 'start'
       });
@@ -151,7 +332,16 @@ export class TimeTrials {
   }
 
   dispose() {
+    this.cancel(null, { silent: true });
+    this.clearRaceVisuals();
     this.list?.removeEventListener('click', this.onClick);
     this.popover?.removeEventListener('beforetoggle', this.onBeforeToggle);
+    if (this.finishGate) {
+      this.finishGate.group.removeFromParent();
+      this.finishGate.postGeometry.dispose();
+      this.finishGate.beamGeometry.dispose();
+      this.finishGate.material.dispose();
+    }
+    this.updateHud('');
   }
 }

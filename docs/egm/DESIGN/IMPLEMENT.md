@@ -6,9 +6,8 @@ goldfish_path: docs/egm/DESIGN/GOLDFISH.md
 goldfish_round_used: 5
 human_review_gate: passed
 start_date: 2026-12-18
-status: complete
-end_date: 2026-12-18
-next_step: /mean-review
+status: in-progress
+next_step: M5 results and targets, then M6 shop completion
 
 M1 build order: author the stable race and endpoint data first, then implement `TimeTrialProgress` against those IDs, then add the in-memory browser console check. No HUD, race lifecycle, or `main.js` wiring is part of this milestone.
 
@@ -80,3 +79,23 @@ No unresolved drift. The user supplied the M2 UI choices and authorized implemen
 - command: Manual browser checklist supplied in the implementation handoff.
 - result: partial
 - notes: No browser automation tool is available in this session, so the requested in-browser checks remain for a person running the game.
+
+## Race implementation (M3–M4)
+
+Completed the Race step requested on 2026-12-18: a working Race action, car teleport to the grid, 3–2–1/GO countdown with input locked until GO, monotonic HUD clock, finish gate and crossing detection, dedicated minimap marker, and cancellation on teleport, leaving car mode, golf, fishing, reset, and split screen. This step does not yet settle results or award progress; that is the next Results step.
+
+### Files touched
+
+| path | change | status |
+|---|---|---|
+| `Web/js/time-trials.js` | Race action, countdown/timer, finish gate and segment crossing, cancellation, and cleanup. | done |
+| `Web/js/city-map.js` | Dedicated minimap finish marker, separate from GPS waypoint state. | done |
+| `Web/js/main.js` | Wire race lifecycle to common teleport/mode/activity paths and update it after car physics. | done |
+| `Web/index.html` | Add countdown and race timer HUD. | done |
+| `Web/css/style.css` | Style countdown and race timer HUD. | done |
+| `docs/DESIGN.md` | Record the expanded implementation scope and target approach. | done |
+| `docs/SPEC.md` | Mark Race as implemented and enabled while idle. | done |
+
+### Verification
+
+- No test commands run in this step, per the user's request. Run the existing headless browser script once after all four steps, in errors-only mode.
