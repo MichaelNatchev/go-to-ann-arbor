@@ -1711,15 +1711,26 @@ class CityMapSystem {
 
     // Gold finish diamond: it never changes or clears the active GPS waypoint.
     if (this.raceMarker) {
-      const x = toX(this.raceMarker.x), y = toY(this.raceMarker.z);
+      const targetX = toX(this.raceMarker.x), targetY = toY(this.raceMarker.z);
+      const edgeX = Math.max(8, w * 0.5 - 9), edgeY = Math.max(8, h * 0.5 - 9);
+      const scale = Math.min(1, edgeX / Math.abs(targetX || 1), edgeY / Math.abs(targetY || 1));
+      const x = targetX * scale, y = targetY * scale;
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
       ctx.fillStyle = '#ffcb05';
       ctx.strokeStyle = '#111827';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.rect(-4, -4, 8, 8);
+      if (scale < 1) {
+        ctx.rotate(Math.atan2(targetY, targetX));
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, -4);
+        ctx.lineTo(-4, 4);
+        ctx.closePath();
+      } else {
+        ctx.rotate(Math.PI / 4);
+        ctx.rect(-4, -4, 8, 8);
+      }
       ctx.fill();
       ctx.stroke();
       ctx.restore();

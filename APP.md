@@ -7,6 +7,22 @@ its speed at the bottom right in large digits over a thin bar filled to its shar
 
 # Ann Arbor
 
+## Time Trials and Shop
+
+Choose **Time Trials** in the HUD, select a race, and press **Race**. The game puts you at the start in the Sports car and begins the timer after a 3–2–1 countdown. Drive any route to the finish gate shown on the minimap. Teleporting, leaving the car, or starting golf cancels the race. The result shows your time, rank, all targets, cash earned, wallet balance, and best time.
+
+| Race | Gold | Silver | Bronze |
+| --- | ---: | ---: | ---: |
+| The Diag → Michigan Stadium | 2:13.833 | 2:52.071 | 4:27.667 |
+| Michigan Union → Kerrytown | 1:22.278 | 1:45.786 | 2:44.556 |
+| Main St → Gallup Park | 3:57.389 | 5:05.214 | 7:54.778 |
+| Lurie Tower → Michigan Union | 3:17.278 | 4:13.643 | 6:34.556 |
+| Michigan Stadium → Nichols Arboretum | 3:35.889 | 4:37.571 | 7:11.778 |
+
+Finish at or below the Gold, Silver, or Bronze target to earn that rank; slower runs are Unranked. Each race pays $2 total for Bronze, $3 for Silver, or $4 for Gold. Promotions pay only the difference, while same-rank replays, Unranked runs, and cancelled races pay nothing.
+
+The **Shop** starts with the Sports car owned and a $0 wallet. Race results earn cash. Coupe, Muscle, GT, and Roadster cost $1 each; Supercar costs $2. Purchases permanently unlock a car, and equipping an owned car is free while stopped.
+
 Slop Ann Arbor: Mr.doob's Slop New York (MIT, `Web/LICENSE-slop-newyork`, commit e35c06c in credits.json; its changes since 13dd142 merged in: road paint in culled chunks, crowd culling and a vertex-shaded far LOD for people, cell-by-cell tree LOD, fire escapes, storefronts and entrances, building collision, gamepad and car wheel material; then from 536a907 (7 Nov): the reworked walking, running and turning gait, the crouch-and-spring jump and landing, smooth stepping over curbs, bicycle braking with Space as a brake, the storefront sign heights, the shader skips for faded road and sidewalk detail, bloom at 0.35 scale and finer instanced culling. Kept ours: shadow tiles and cascade reach, the culling of big meshes; left out the loading bar, the minimap's traffic dots and the storage-buffer change) moved from
 Manhattan to Ann Arbor. The city inside the I-94/US-23/M-14 ring, about 7 by 6 km, with every street where it really
 is, every building from the city's surveyed footprints and heights, the Huron River, parks, the Diag, street trees from

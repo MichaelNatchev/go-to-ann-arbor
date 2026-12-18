@@ -8,7 +8,7 @@ human_review_gate: passed
 start_date: 2026-12-18
 status: complete
 end_date: 2026-12-18
-next_step: /mean-review
+next_step: awaiting the Time Trials PR number
 
 M1 build order: author the stable race and endpoint data first, then implement `TimeTrialProgress` against those IDs, then add the in-memory browser console check. No HUD, race lifecycle, or `main.js` wiring is part of this milestone.
 

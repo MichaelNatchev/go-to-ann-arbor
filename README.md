@@ -14,6 +14,22 @@
 
 It's a web page with no build step: serve `Web/` with any static web server and open it in a browser. The AI inside it, and anything it does with other apps or your Mac, goes through Lamp, so a browser shows it without them.
 
+## Time Trials and Shop
+
+Open **Time Trials** in the HUD, choose a race, and press **Race**. You are placed at the start in the Sports car; the timer starts after the 3–2–1 countdown. Drive any route to the finish gate marked on the minimap. Teleporting, leaving the car, or starting golf cancels the run. Results show your time, rank, targets, cash earned, balance, and best time.
+
+| Race | Gold | Silver | Bronze |
+| --- | ---: | ---: | ---: |
+| The Diag → Michigan Stadium | 2:13.833 | 2:52.071 | 4:27.667 |
+| Michigan Union → Kerrytown | 1:22.278 | 1:45.786 | 2:44.556 |
+| Main St → Gallup Park | 3:57.389 | 5:05.214 | 7:54.778 |
+| Lurie Tower → Michigan Union | 3:17.278 | 4:13.643 | 6:34.556 |
+| Michigan Stadium → Nichols Arboretum | 3:35.889 | 4:37.571 | 7:11.778 |
+
+Meet a target to earn its rank: Gold is fastest, then Silver, then Bronze; slower runs are Unranked. Each race pays $2 total for Bronze, $3 for Silver, or $4 for Gold. A promotion pays only the difference, and replaying the same rank pays nothing.
+
+The **Shop** starts with Sports owned and a $0 balance. Earn cash from ranked race results, then buy Coupe, Muscle, GT, or Roadster for $1 each, or Supercar for $2. Buying unlocks the car permanently; equipping an owned car is free and requires the car to be stopped.
+
 ## Credits
 
 - Based on [Slop New York](https://github.com/mrdoob/slop-newyork) by Mr.doob, MIT, at commit `13dd142b480b` (license: `LICENSE-slop-newyork`)
