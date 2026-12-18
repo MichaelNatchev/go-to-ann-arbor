@@ -2,8 +2,8 @@
 feature: DESIGN
 design_doc_path: docs/DESIGN.md
 date_opened: 2026-12-18
-human_review_gate: pending
-rounds: [1]
+human_review_gate: passed
+rounds: [1, 2, 3, 4, 5]
 ---
 
 # GOLDFISH: DESIGN
@@ -133,3 +133,84 @@ This was a one-round review; the post-review edits were not sent through another
 - **Accepted and applied:** Resolved the SPEC/DESIGN endpoint teleport contradiction in favor of cancelling active runs before moving the car; assigned stable race IDs; defined how best time, highest medal, and Unranked runs are recorded; made the progress store the payout authority; specified the monotonic countdown/race clock, countdown input lock, finish crossing rules, cancellation hooks, save-failure display behavior, unsupported-version handling, race-time purchase rejection, and the stopped/grounded equip predicate. Added focused checks to the design test plan.
 - **Deferred and listed for follow-up:** M1 still needs tested endpoint coordinates/headings and calibrated target values, including a repeatable method that accounts for free-route shortcuts. Other review findings remain in the B/C reports: finer malformed-data recovery and multi-tab behavior, UI navigation/accessibility and presentation, split-screen scope, and additional race gate, lifecycle, and activity cases.
 - **No second round was run:** The user requested one round. The edits above have not been re-reviewed; readiness remains `not-yet`. The human review gate remains pending and was not changed.
+
+---
+
+## Round 2: 2026-12-18
+
+- **round:** 2
+- **date:** 2026-12-18
+- **agent_type:** A `gpt-6`, B `gpt-6`, C `gpt-6`, spawned in parallel in one message
+- **what was under review:** `docs/DESIGN.md` and referenced files after user approval and the recorded decisions that Time Trials are player 1 only and disabled in split screen, invalid/corrupted data starts fresh, two-tab conflicts are out of scope, and UI details are settled in M2.
+- **reports:** `goldfish-A-comprehension-r2.md`, `goldfish-B-critic-r2.md`, `goldfish-C-readiness-r2.md`
+- **verdicts:** A understood the intent and current paths. B raised 20 findings. C returned NOT-READY with 6 questions: validation policy, save/load adapter, purchase return contract, equip appearance, carLook-save failure handling, and Shop descriptions.
+- **convergence:** A and B noted that exact anchor data and target calibration are M1/M2 implementation outputs. B and C independently found the missing validation, adapter, and purchase-result contracts. B also found calibration was scheduled before the race could be timed.
+- **contract note:** Three fresh reviewers were spawned in parallel with no shared conversation history. All received the verbatim skill preamble and their role prompt, with `docs/DESIGN.md` substituted and the identical added restriction: “Do not read docs/egm/ or any prior review artifacts; they are outside the allowed sources.” They were told to read only the design and referenced files. The user's message “I approve the design” resolves the human review gate; header set to `passed`.
+- **human_review_gate:** passed
+- **readiness:** not-yet
+
+### Round 2 disposition: 2026-12-18
+
+- **Accepted and applied before the next round:** Strict whole-document validation now defines invalidation rules; constructor adapter injection and defensive snapshots are specified; purchase/result return shapes and canonical product prices are explicit; failed saves leave the entire snapshot unchanged; target calibration moved after M4 when timed routes exist. The M1 console check covers those persistence outcomes.
+- **Deferred to later milestones per the approved scope:** paint/style presentation, carLook save feedback, and Shop copy are UI/equip details for M2/M6. They do not block the M1 progress/data handoff.
+- **Next:** re-run all three reviewers against the updated document, with the implementation handoff explicitly scoped to M1.
+
+---
+
+## Round 3: 2026-12-18
+
+- **round:** 3
+- **date:** 2026-12-18
+- **agent_type:** A `gpt-6`, B `gpt-6`, C `gpt-6`, spawned in parallel in one message
+- **what was under review:** M1-scoped `docs/DESIGN.md` after strict save validation, adapter signatures, return contracts, and the calibration move to M5.
+- **reports:** `goldfish-A-comprehension-r3.md`, `goldfish-B-critic-r3.md`, `goldfish-C-readiness-r3.md`
+- **verdicts:** A understood M1 and the existing code paths. B raised 21 findings, many for later milestones. C NOT-READY with 6 questions: SPEC status, data exports/shape, fractional time handling, main wiring timing, target calibration milestone, and per-race null-target behavior.
+- **convergence:** B and C both found the M2/M5 calibration contradiction. C's M1 questions were resolved in the next revision; B's active race, timing, gate, Shop, and equip findings are for M2–M6.
+- **contract note:** Three fresh reviewers ran in parallel, with no shared conversation history, on `docs/DESIGN.md` and its referenced files only. They were told to exclude `docs/egm/`.
+- **human_review_gate:** passed
+- **readiness:** not-yet
+
+### Round 3 disposition: 2026-12-18
+
+- **Accepted and applied:** Updated SPEC status to identify M1 implementation scope; specified the race/endpoint exports and object shape; rounded submitted times in `recordResult`; delayed `main.js` construction until M2; aligned all target calibration references to M5; specified that unset targets affect only their own race.
+- **Deferred:** Remaining B findings concern gameplay lifecycle, finish geometry, input, UI, and equip work outside M1. They are reviewed before their implementation milestones.
+
+---
+
+## Round 4: 2026-12-18
+
+- **round:** 4
+- **date:** 2026-12-18
+- **agent_type:** A `gpt-6`, B `gpt-6`, C `gpt-6`, spawned in parallel in one message
+- **what was under review:** M1 handoff after round 3 clarifications.
+- **reports:** `goldfish-A-comprehension-r4.md`, `goldfish-B-critic-r4.md`, `goldfish-C-readiness-r4.md`
+- **verdicts:** A understood M1 scope. B raised 24 findings, chiefly for later race and Shop milestones; C NOT-READY with one question about the console check's invocation and pass/fail result.
+- **convergence:** A confirmed M1 contains only progress/data/check work. C's remaining question was a small M1 documentation gap.
+- **contract note:** Three fresh reviewers ran in parallel with `docs/egm/` off-limits.
+- **human_review_gate:** passed
+- **readiness:** not-yet
+
+### Round 4 disposition: 2026-12-18
+
+- **Accepted and applied:** Documented the exact browser-console import, exported function, return value, logging, and throwing behavior for the M1 check.
+- **Deferred:** B's lifecycle, calibration, gate, Shop, and broader validation-test suggestions apply to later milestones or exceed the requested quick M1 check.
+
+---
+
+## Round 5: 2026-12-18
+
+- **round:** 5
+- **date:** 2026-12-18
+- **agent_type:** A `gpt-6`, B `gpt-6`, C `gpt-6`, spawned in parallel in one message
+- **what was under review:** `docs/DESIGN.md` after round 4 check-invocation clarification.
+- **reports:** `goldfish-A-comprehension-r5.md`, `goldfish-B-critic-r5.md`, `goldfish-C-readiness-r5.md`
+- **verdicts:** A understood the M1 handoff. B raised 24 findings; current M1 outputs (endpoint values and quick-check breadth) are implementation work, and other findings target M2–M6. C READY with no questions.
+- **convergence:** All three reviewers understood that M1 consists of the progress store, race data, and a manually invoked in-memory console check, with no main wiring, HUD, or race logic.
+- **contract note:** Three fresh reviewers ran in parallel with no shared conversation history, and were told to read only the design and referenced files with `docs/egm/` off-limits. The user explicitly approved the design, satisfying the human review gate.
+- **human_review_gate:** passed
+- **readiness:** ready
+
+### Round 5 disposition: 2026-12-18
+
+- **Accepted and applied:** M1 scope and check invocation are explicit. Implement the coordinates and headings in race data and validate the save transaction behavior with the requested focused check.
+- **Deferred:** Further race start, timing, gate, cancellation, Shop presentation, and equip decisions remain for their named milestones and will be reviewed before those milestones begin.

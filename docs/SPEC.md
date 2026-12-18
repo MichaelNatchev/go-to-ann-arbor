@@ -1,8 +1,10 @@
 # Ann Arbor Time Trials and Shop
 
-**Status:** planning only; no game code in this change.
+**Status:** the current implementation handoff is M1 progress storage and race data. HUD, race lifecycle, and race logic are out of M1 scope; later milestone details are settled before those milestones begin.
 
 ## HUD and race flow
+
+Time Trials are player 1 only and are disabled while split screen is active. UI details are settled in M2.
 
 Place the HUD controls in this order: **Teleport**, **Time Trials**, **Shop**, **Map**. The Time Trials popover lists all five races with best time, best rank, and that race's three target times. Selecting a race exposes **Race**, **Teleport to start**, and **Teleport to finish**. The teleport actions put the player in a car at the same safe, road-side anchors used by the race; they do not start a timer or award cash.
 
@@ -26,7 +28,7 @@ All five places exist in map data, so no swap is needed. Set exact start grids a
 
 Each race has three time targets: **Gold**, **Silver**, and **Bronze**, fastest to slowest. Award the best target beaten: time at or below Gold earns Gold; otherwise a time at or below Silver earns Silver; otherwise a time at or below Bronze earns Bronze; slower is Unranked. Runs are scored only against these targets. Show all three target times in the race list and result screen, including which target the player beat.
 
-The real target times remain unset in this plan. In M1, drive each route and set its three targets from those runs. Bronze must be achievable in the starter Sports car. Any shop car can run any race; its model-specific handling applies.
+The real target times remain unset in M1. Store each Gold, Silver, and Bronze target as `null` until calibration in M5 after the M4 finish gate is playable; show unset targets as TBD. M2 verifies endpoint placement. Bronze must be achievable in the starter Sports car. Any shop car can run any race; its model-specific handling applies.
 
 ## In-game cash and Shop
 
@@ -40,8 +42,8 @@ Buying permanently unlocks a car; equipping an owned car is free. Equipping chan
 
 `TimeTrialProgress` is the shared foundation for wallet, ownership, and race records. It uses the existing `save`/`load` API and a versioned `timeTrials` key containing integer `walletCents`, owned car kinds, and per-race best time, rank, and credited payout. The starter `sports` car is always owned. `TimeTrialProgress` is implemented in M1 before race payouts or Shop actions use it.
 
-On a completed ranked result, record the new best and update its payout and the wallet in one save. A same-rank faster best updates the time but pays nothing. A car purchase atomically deducts its price and adds the kind to ownership. Keep equipped model selection in the existing player `carLook` save. Reset Game may restore the starting car but must preserve wallet, purchases, and race records. Missing or malformed data falls back to Sports, $0, and no records. A failed save must not be displayed as a credited payout or completed purchase.
+On a completed ranked result, record the new best and update its payout and the wallet in one save. A same-rank faster best updates the time but pays nothing. A car purchase atomically deducts its price and adds the kind to ownership. Keep equipped model selection in the existing player `carLook` save. Reset Game may restore the starting car but must preserve wallet, purchases, and race records. Missing, invalid, or corrupted data, including an unsupported version, starts fresh at Sports, $0, and no records. A failed save must not be displayed as a credited payout or completed purchase. Two-tab conflicts are out of scope; the latest successful save wins.
 
 ## Race-section teleports
 
-Every race entry exposes both endpoints: Diag, Michigan Stadium, Michigan Union, Kerrytown, Main St, Gallup Park, Lurie Tower, and Nichols Arboretum, including repeated spots on different races. Each action teleports in car mode to the same safe road-side anchor and heading used by that race, labelled Start or Finish. This gives all ten race endpoints a teleport action inside the Time Trials HUD. Teleports never count as gate crossings, start the timer, or award money. During M1, verify each endpoint lands safely without trapping the car; move an anchor to a nearby drivable approach when needed.
+Every race entry exposes both endpoints: Diag, Michigan Stadium, Michigan Union, Kerrytown, Main St, Gallup Park, Lurie Tower, and Nichols Arboretum, including repeated spots on different races. Each action teleports in car mode to the same safe road-side anchor and heading used by that race, labelled Start or Finish. This gives all ten race endpoints a teleport action inside the Time Trials HUD. Teleports never count as gate crossings, start the timer, or award money. M1 authors eight unique endpoint coordinates and headings, including a curated Lurie Tower approach, for the ten repeated start/finish references; M2 verifies placement and can move an anchor to a nearby drivable approach if needed.
